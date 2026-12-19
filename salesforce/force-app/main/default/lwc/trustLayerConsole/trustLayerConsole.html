@@ -1,0 +1,151 @@
+<template>
+    <div class="tl">
+        <!-- Header -->
+        <div class="header">
+            <div class="brand">
+                <span class="logo"><lightning-icon icon-name="utility:shield" variant="inverse" size="x-small"></lightning-icon></span>
+                <div>
+                    <div class="title">TrustLayer AI</div>
+                    <div class="sub">AI-agent decisions, checked and audited</div>
+                </div>
+            </div>
+            <div class="header-right">
+                <span class={statusClass}><span class="pulse"></span>{statusLabel}</span>
+                <template lwc:if={lastUpdated}><span class="time">Updated {lastUpdated}</span></template>
+                <lightning-button-icon icon-name="utility:refresh" alternative-text="Refresh" title="Refresh"
+                    variant="border-filled" onclick={refresh}></lightning-button-icon>
+            </div>
+        </div>
+
+        <template lwc:if={loading}>
+            <lightning-spinner alternative-text="Loading" size="small" variant="brand"></lightning-spinner>
+        </template>
+
+        <!-- Offline -->
+        <template lwc:if={error}>
+            <div class="offline">
+                <lightning-icon icon-name="utility:warning" size="small" variant="warning"></lightning-icon>
+                <div>
+                    <div class="offline-title">TrustLayer is offline</div>
+                    <div class="offline-msg">{error}</div>
+                    <div class="offline-msg">Start the server (<code>trustlayer</code>) and the tunnel, update the named credentials, then refresh.</div>
+                </div>
+            </div>
+        </template>
+
+        <!-- Filter tabs (click to open records) -->
+        <div class="tabs" role="tablist">
+            <template for:each={filterTabs} for:item="t">
+                <button key={t.key} class={t.cls} data-key={t.key} onclick={handleFilter} role="tab">
+                    <span class={t.dot}></span>
+                    <span class="tab-label">{t.label}</span>
+                    <span class="tab-count">{t.count}</span>
+                </button>
+            </template>
+        </div>
+
+        <!-- Card -->
+        <div class="card">
+            <template lwc:if={isPending}>
+                <div class="card-head"><span class="card-title">Pending approvals</span></div>
+                <template lwc:if={hasApprovals}>
+                    <template for:each={approvals} for:item="a">
+                        <div key={a.id} class="approval">
+                            <div class="approval-info">
+                                <div class="line1">
+                                    <span class="tool">{a.tool}</span>
+                                    <span class={a.riskClass}>Risk {a.score}</span>
+                                    <span class="muted">{a.agent}</span>
+                                </div>
+                                <div class="line2">{a.summary}</div>
+                                <div class="muted small">{a.reason} · Expires {a.expires}</div>
+                            </div>
+                            <div class="approval-actions">
+                                <lightning-input variant="label-hidden" label="Reason" placeholder="Reason (needed to reject)"
+                                    data-id={a.id} onchange={handleReason} class="reason"></lightning-input>
+                                <lightning-button label="Approve" variant="success" data-id={a.id} data-verdict="approve"
+                                    onclick={handleDecision}></lightning-button>
+                                <lightning-button label="Reject" variant="destructive" data-id={a.id} data-verdict="reject"
+                                    onclick={handleDecision}></lightning-button>
+                            </div>
+                        </div>
+                    </template>
+                </template>
+                <template lwc:else>
+                    <div class="empty">Nothing waiting for review.</div>
+                </template>
+            </template>
+
+            <template lwc:else>
+                <div class="card-head">
+                    <span class="card-title">{filterTitle} <span class="muted">({rowCount})</span></span>
+                    <lightning-input type="search" variant="label-hidden" label="Search" placeholder="Search tool, agent, policy"
+                        onchange={handleSearch} class="search"></lightning-input>
+                </div>
+                <template lwc:if={hasRows}>
+                    <div class="table-wrap">
+                        <table class="grid">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Tool</th>
+                                    <th>Agent</th>
+                                    <th>Decision</th>
+                                    <th>Status</th>
+                                    <th>Risk</th>
+                                    <th>Policy</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template for:each={rows} for:item="r">
+                                    <tr key={r.id} data-id={r.id} onclick={handleOpen} title="Open record">
+                                        <td class="muted">{r.when}</td>
+                                        <td><span class="link">{r.tool}</span></td>
+                                        <td class="muted">{r.agent}</td>
+                                        <td><span class={r.decisionClass}>{r.decision}</span></td>
+                                        <td><span class={r.statusClass}>{r.status}</span></td>
+                                        <td><span class={r.riskClass}>{r.risk}</span></td>
+                                        <td class="muted">{r.policy}</td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </div>
+                </template>
+                <template lwc:else>
+                    <div class="empty">No records here yet.</div>
+                </template>
+            </template>
+        </div>
+
+        <!-- Record detail -->
+        <template lwc:if={selected}>
+            <section role="dialog" class="slds-modal slds-fade-in-open" aria-modal="true">
+                <div class="slds-modal__container">
+                    <div class="slds-modal__header modal-head">
+                        <div class="modal-title">{selected.tool}</div>
+                        <div class="modal-badges">
+                            <span class={selected.decisionClass}>{selected.decision}</span>
+                            <span class={selected.statusClass}>{selected.status}</span>
+                            <span class={selected.riskClass}>Risk {selected.risk}</span>
+                        </div>
+                    </div>
+                    <div class="slds-modal__content slds-p-around_medium">
+                        <dl class="fields">
+                            <template for:each={selectedFields} for:item="f">
+                                <div key={f.k} class="field">
+                                    <dt>{f.k}</dt>
+                                    <dd>{f.v}</dd>
+                                </div>
+                            </template>
+                        </dl>
+                    </div>
+                    <div class="slds-modal__footer">
+                        <lightning-button label="Close" onclick={handleClose}></lightning-button>
+                    </div>
+                </div>
+            </section>
+            <div class="slds-backdrop slds-backdrop_open" onclick={handleClose}></div>
+        </template>
+    </div>
+</template>

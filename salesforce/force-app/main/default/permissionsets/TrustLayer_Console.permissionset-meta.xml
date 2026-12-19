@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <applicationVisibilities>
+        <application>TrustLayer_App</application>
+        <visible>true</visible>
+    </applicationVisibilities>
+    <classAccesses>
+        <apexClass>TrustLayerConsoleController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <description>See TrustLayer decisions and approve or reject pending actions from Salesforce.</description>
+    <externalCredentialPrincipalAccesses>
+        <enabled>true</enabled>
+        <externalCredentialPrincipal>TrustLayerReviewer-Reviewer</externalCredentialPrincipal>
+    </externalCredentialPrincipalAccesses>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>TrustLayer Console</label>
+    <tabSettings>
+        <tab>TrustLayer</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+</PermissionSet>

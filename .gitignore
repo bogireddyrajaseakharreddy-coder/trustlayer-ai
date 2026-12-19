@@ -1,0 +1,15 @@
+.env
+*.db
+*.sqlite3
+__pycache__/
+.pytest_cache/
+.venv/
+venv/
+.sfdx/
+.sf/
+node_modules/
+.DS_Store
+*.log
+sf-agent.json
+.vscode/
+salesforce/.localdevserver/

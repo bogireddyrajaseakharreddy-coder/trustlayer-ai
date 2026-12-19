@@ -1,0 +1,56 @@
+[
+  {
+    "name": "deny-secrets",
+    "priority": 1000,
+    "rule": {
+      "description": "Credentials must never be passed to a tool",
+      "match": {"contains_secret": true},
+      "effect": "DENY"
+    }
+  },
+  {
+    "name": "deny-restricted-external",
+    "priority": 900,
+    "rule": {
+      "description": "RESTRICTED data may not leave the organisation",
+      "match": {"data_labels_any": ["RESTRICTED"], "destinations": ["external"]},
+      "effect": "DENY"
+    }
+  },
+  {
+    "name": "approve-high-risk",
+    "priority": 500,
+    "rule": {
+      "description": "High-risk actions need a human reviewer",
+      "match": {"min_risk": 60},
+      "effect": "REQUIRE_APPROVAL"
+    }
+  },
+  {
+    "name": "approve-external-email",
+    "priority": 400,
+    "rule": {
+      "description": "Emails to external recipients need a human reviewer",
+      "match": {"tools": ["send_email"], "destinations": ["external"]},
+      "effect": "REQUIRE_APPROVAL"
+    }
+  },
+  {
+    "name": "allow-support-tools",
+    "priority": 100,
+    "rule": {
+      "description": "Support agents may use the support toolset",
+      "match": {"roles": ["support"], "tools": ["read_customer", "create_case", "send_email"]},
+      "effect": "ALLOW"
+    }
+  },
+  {
+    "name": "allow-salesforce-tools",
+    "priority": 100,
+    "rule": {
+      "description": "The Salesforce integration agent may use the Salesforce toolset",
+      "match": {"roles": ["salesforce"], "tools": ["sf_create_case", "sf_issue_refund"]},
+      "effect": "ALLOW"
+    }
+  }
+]

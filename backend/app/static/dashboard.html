@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrustLayer AI · Dashboard</title>
+<style>
+  :root { --bg:#0f1419; --panel:#171e26; --line:#273240; --text:#e6edf3; --muted:#8b98a5;
+          --allow:#3fb950; --deny:#f85149; --wait:#d29922; --accent:#58a6ff; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:16px; padding:14px 20px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0; letter-spacing:.5px; }
+  header .who { margin-left:auto; color:var(--muted); font-size:13px; }
+  nav button { background:none; border:0; color:var(--muted); padding:6px 10px; cursor:pointer; font-size:14px; border-radius:6px; }
+  nav button.on { color:var(--text); background:var(--panel); }
+  main { padding:20px; max-width:1200px; margin:0 auto; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:20px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .card .n { font-size:28px; font-weight:600; } .card .l { color:var(--muted); font-size:12px; text-transform:uppercase; }
+  table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:500; font-size:12px; text-transform:uppercase; }
+  tr.click { cursor:pointer; } tr.click:hover td { background:#1d2631; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:20px; font-size:12px; font-weight:600; }
+  .ALLOW,.EXECUTED,.APPROVED,.AUTHORISED,.CONSUMED { color:var(--allow); background:#3fb95022; }
+  .DENY,.DENIED,.REJECTED,.EXECUTION_FAILED { color:var(--deny); background:#f8514922; }
+  .REQUIRE_APPROVAL,.PENDING_APPROVAL,.PENDING,.STALE_APPROVAL,.EXPIRED { color:var(--wait); background:#d2992222; }
+  .filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  input, select, textarea { background:#0b1016; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
+  textarea { width:100%; min-height:160px; font-family:ui-monospace,Menlo,monospace; font-size:12px; }
+  button.btn { background:var(--accent); color:#04111f; border:0; padding:6px 12px; border-radius:6px; font-weight:600; cursor:pointer; }
+  button.btn.red { background:var(--deny); color:#fff; } button.btn.ghost { background:none; color:var(--text); border:1px solid var(--line); }
+  .muted { color:var(--muted); } .err { color:var(--deny); margin:8px 0; } .ok { color:var(--allow); margin:8px 0; }
+  pre { background:#0b1016; border:1px solid var(--line); border-radius:6px; padding:10px; overflow:auto; font-size:12px; white-space:pre-wrap; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; } @media (max-width:800px){ .grid2{grid-template-columns:1fr;} }
+  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:12px; width:min(900px,95vw); max-height:90vh; }
+  dialog::backdrop { background:#000a; }
+  .login { max-width:380px; margin:80px auto; } .login input { width:100%; margin:10px 0; }
+  h2 { font-size:15px; margin:22px 0 10px; } .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>TRUSTLAYER AI</h1>
+  <nav id="nav" hidden>
+    <button data-view="overview" class="on">Overview</button>
+    <button data-view="approvals">Approvals</button>
+    <button data-view="policies">Policies</button>
+    <button data-view="registry">Agents &amp; tools</button>
+    <button data-view="audit">Audit log</button>
+  </nav>
+  <span class="who" id="who"></span>
+</header>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+
+<script>
+"use strict";
+// ---- tiny safe DOM helper: all data goes in as text, never as HTML ----
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null && v !== false) n.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid !== null && kid !== undefined) n.append(kid instanceof Node ? kid : String(kid));
+  return n;
+}
+const pill = (v) => el("span", { class: "pill " + v }, v);
+const when = (t) => t ? new Date(t * 1000).toLocaleString() : "—";
+const $main = document.getElementById("main"), $dlg = document.getElementById("dlg");
+let KEY = null; try { KEY = sessionStorage.getItem("tl_key"); } catch (e) {}
+let ME = null;
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { ...opts, headers: { "Content-Type": "application/json", "X-API-Key": KEY, ...(opts.headers || {}) } });
+  let data = null; try { data = await res.json(); } catch (e) {}
+  if (!res.ok) throw new Error((data && (typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail))) || res.statusText);
+  return data;
+}
+
+// ---------------------------------------------------------------- login
+function showLogin(msg) {
+  document.getElementById("nav").hidden = true;
+  document.getElementById("who").textContent = "";
+  const input = el("input", { type: "password", placeholder: "Admin or reviewer API key", autocomplete: "off" });
+  const form = el("form", { class: "card login", onsubmit: async (e) => {
+      e.preventDefault(); KEY = input.value.trim();
+      try { await boot(); try { sessionStorage.setItem("tl_key", KEY); } catch (x) {} }
+      catch (err) { showLogin(err.message); }
+    } },
+    el("h2", {}, "Sign in"),
+    el("p", { class: "muted" }, "Paste the TRUSTLAYER_ADMIN_KEY or a reviewer key from your .env file. The key stays in this browser tab only."),
+    input, msg ? el("div", { class: "err" }, msg) : null,
+    el("button", { class: "btn", type: "submit" }, "Sign in"));
+  $main.replaceChildren(form); input.focus();
+}
+
+async function boot() {
+  ME = await api("/v1/whoami");
+  if (ME.role === "agent") throw new Error("Agent keys cannot use the dashboard");
+  document.getElementById("nav").hidden = false;
+  const who = document.getElementById("who");
+  who.replaceChildren(`${ME.name} (${ME.role}) `, el("button", { class: "btn ghost", onclick: () => {
+    try { sessionStorage.removeItem("tl_key"); } catch (e) {} KEY = null; showLogin(); } }, "Sign out"));
+  show("overview");
+}
+
+document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
+function show(view) {
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.view === view));
+  ({ overview, approvals, policies, registry, audit })[view]().catch(e => $main.replaceChildren(el("div", { class: "err" }, e.message)));
+}
+
+// ------------------------------------------------------------- overview
+async function overview() {
+  const s = await api("/v1/stats");
+  const cards = el("div", { class: "cards" },
+    [["Total requests", s.total], ["Allowed", s.allowed], ["Denied", s.denied], ["Awaiting approval", s.awaiting_approval], ["Executed", s.executed]]
+      .map(([l, n]) => el("div", { class: "card" }, el("div", { class: "n" }, n), el("div", { class: "l" }, l))));
+  const f = {
+    agent_id: el("input", { placeholder: "agent id" }),
+    tool_name: el("input", { placeholder: "tool name" }),
+    decision: el("select", {}, ["", "ALLOW", "DENY", "REQUIRE_APPROVAL"].map(v => el("option", { value: v }, v || "any decision"))),
+    date_from: el("input", { type: "date", title: "from" }),
+    date_to: el("input", { type: "date", title: "to" }),
+  };
+  const tbody = el("tbody");
+  async function load() {
+    const q = new URLSearchParams();
+    for (const [k, i] of Object.entries(f)) if (i.value) q.set(k, k === "date_to" ? i.value + "T23:59:59" : i.value);
+    const rows = await api("/v1/actions?" + q);
+    tbody.replaceChildren(...(rows.length ? rows.map(r => el("tr", { class: "click", onclick: () => detail(r.id) },
+      el("td", {}, when(r.created_at)), el("td", {}, r.tool_name), el("td", { class: "muted" }, r.agent_id),
+      el("td", {}, pill(r.decision)), el("td", {}, pill(r.status)), el("td", {}, `${r.risk_score} ${r.risk_level || ""}`),
+      el("td", { class: "muted" }, r.matched_policy || ""))) : [el("tr", {}, el("td", { colspan: 7, class: "muted" }, "No requests yet. Run examples/demo_agent.py."))]));
+  }
+  $main.replaceChildren(cards, el("div", { class: "filters" }, Object.values(f), el("button", { class: "btn", onclick: load }, "Filter")),
+    el("table", {}, el("thead", {}, el("tr", {}, ["Time", "Tool", "Agent", "Decision", "Status", "Risk", "Policy"].map(h => el("th", {}, h)))), tbody));
+  await load();
+}
+
+async function detail(id) {
+  const d = await api("/v1/actions/" + encodeURIComponent(id));
+  $dlg.replaceChildren(
+    el("div", { class: "row" }, el("h2", { style: "margin:0" }, d.tool_name), pill(d.decision), pill(d.status),
+      el("button", { class: "btn ghost", style: "margin-left:auto", onclick: () => $dlg.close() }, "Close")),
+    el("p", {}, d.reason),
+    el("div", { class: "grid2" },
+      el("div", {}, el("h2", {}, "Request (sensitive values masked)"), el("pre", {}, d.input_summary),
+        el("div", { class: "muted" }, `Labels: ${(d.data_labels || []).join(", ") || "none"} · Destination: ${d.destination} · Policy set v${d.policy_version}`)),
+      el("div", {}, el("h2", {}, `Risk ${d.risk_score} (${d.risk_level})`),
+        el("table", {}, el("tbody", {}, (d.risk_reasons || []).map(r => el("tr", {}, el("td", {}, "+" + r.points), el("td", {}, r.detail))))))),
+    el("h2", {}, "Approval history"),
+    d.approvals.length ? el("table", {}, el("tbody", {}, d.approvals.map(a => el("tr", {},
+      el("td", {}, pill(a.status)), el("td", {}, a.reviewer || "—"), el("td", {}, a.reason || ""), el("td", { class: "muted" }, when(a.decided_at)))))) : el("p", { class: "muted" }, "None"),
+    el("h2", {}, "Audit trail"),
+    el("table", {}, el("tbody", {}, d.audit.map(a => el("tr", {},
+      el("td", { class: "muted" }, when(a.timestamp)), el("td", {}, a.event_type), el("td", {}, a.actor),
+      el("td", {}, el("pre", { style: "margin:0" }, JSON.stringify(a.details, null, 1))))))));
+  $dlg.showModal();
+}
+
+// ------------------------------------------------------------ approvals
+async function approvals() {
+  const list = await api("/v1/approvals?status=PENDING");
+  const msg = el("div");
+  const rows = list.map(a => {
+    const reason = el("input", { placeholder: "reason (required to reject)", size: 28 });
+    const act = (verb) => async () => {
+      try { const r = await api(`/v1/approvals/${encodeURIComponent(a.id)}/${verb}`, { method: "POST", body: JSON.stringify({ reason: reason.value }) });
+            await approvals(); $main.prepend(el("div", { class: "ok" }, `${verb}d → request status ${r.status}`)); }
+      catch (e) { msg.replaceChildren(el("div", { class: "err" }, e.message)); }
+    };
+    return el("tr", {},
+      el("td", {}, el("a", { href: "#", onclick: (e) => { e.preventDefault(); detail(a.action_request_id); } }, a.action.tool_name)),
+      el("td", {}, a.action.input_summary), el("td", {}, `${a.action.risk_score} ${a.action.risk_level}`),
+      el("td", { class: "muted" }, "expires " + when(a.expires_at)),
+      el("td", {}, el("div", { class: "row" }, reason,
+        el("button", { class: "btn", onclick: act("approve") }, "Approve"),
+        el("button", { class: "btn red", onclick: act("reject") }, "Reject"))));
+  });
+  $main.replaceChildren(el("h2", {}, `Pending approvals (${list.length})`), msg,
+    list.length ? el("table", {}, el("thead", {}, el("tr", {}, ["Tool", "Request", "Risk", "Window", "Decision"].map(h => el("th", {}, h)))), el("tbody", {}, rows))
+      : el("p", { class: "muted" }, "Nothing waiting for review."));
+}
+
+// ------------------------------------------------------------- policies
+async function policies() {
+  const data = await api("/v1/policies");
+  const isAdmin = ME.role === "admin";
+  const editor = el("textarea", { spellcheck: "false" });
+  const name = el("input", { placeholder: "new-policy-name" });
+  const prio = el("input", { type: "number", value: 100, style: "width:90px" });
+  const msg = el("div");
+  let editing = null;
+  editor.value = JSON.stringify({ description: "", match: { tools: ["send_email"] }, effect: "REQUIRE_APPROVAL" }, null, 2);
+
+  async function save() {
+    let rule; try { rule = JSON.parse(editor.value); } catch (e) { msg.replaceChildren(el("div", { class: "err" }, "Rule is not valid JSON")); return; }
+    try {
+      if (editing) await api("/v1/policies/" + editing, { method: "PATCH", body: JSON.stringify({ rule, priority: Number(prio.value) }) });
+      else await api("/v1/policies", { method: "POST", body: JSON.stringify({ name: name.value.trim(), rule, priority: Number(prio.value) }) });
+      await policies(); $main.prepend(el("div", { class: "ok" }, "Saved. Policy set version increased; pending approvals made under the old version will need a fresh review."));
+    } catch (e) { msg.replaceChildren(el("div", { class: "err" }, e.message)); }
+  }
+  async function history(p) {
+    const h = await api(`/v1/policies/${encodeURIComponent(p.id)}/history`);
+    $dlg.replaceChildren(el("div", { class: "row" }, el("h2", { style: "margin:0" }, "History · " + p.name),
+      el("button", { class: "btn ghost", style: "margin-left:auto", onclick: () => $dlg.close() }, "Close")),
+      el("table", {}, el("tbody", {}, h.map(v => el("tr", {}, el("td", {}, "v" + v.version), el("td", {}, v.changed_by),
+        el("td", { class: "muted" }, when(v.changed_at)), el("td", {}, v.enabled ? "enabled" : "disabled"), el("td", {}, "prio " + v.priority),
+        el("td", {}, el("pre", { style: "margin:0" }, JSON.stringify(v.rule, null, 1))))))));
+    $dlg.showModal();
+  }
+  const rows = data.policies.map(p => el("tr", {},
+    el("td", {}, p.name), el("td", {}, pill(p.rule.effect)), el("td", {}, p.priority), el("td", {}, "v" + p.version),
+    el("td", {}, p.enabled ? "enabled" : "disabled"), el("td", {}, el("pre", { style: "margin:0" }, JSON.stringify(p.rule.match))),
+    el("td", {}, el("div", { class: "row" },
+      el("button", { class: "btn ghost", onclick: () => history(p) }, "History"),
+      isAdmin ? el("button", { class: "btn ghost", onclick: () => { editing = p.id; name.value = p.name; name.disabled = true; prio.value = p.priority;
+        editor.value = JSON.stringify(p.rule, null, 2); msg.replaceChildren(el("div", { class: "muted" }, "Editing " + p.name)); } }, "Edit") : null,
+      isAdmin ? el("button", { class: "btn ghost", onclick: async () => { await api("/v1/policies/" + p.id, { method: "PATCH", body: JSON.stringify({ enabled: !p.enabled }) }); policies(); } },
+        p.enabled ? "Disable" : "Enable") : null))));
+  $main.replaceChildren(
+    el("p", { class: "muted" }, `Policy set version ${data.policy_set_version}. Most restrictive matching policy wins (DENY > REQUIRE_APPROVAL > ALLOW); no match = DENY.`),
+    el("table", {}, el("thead", {}, el("tr", {}, ["Name", "Effect", "Priority", "Version", "State", "Match", ""].map(h => el("th", {}, h)))), el("tbody", {}, rows)),
+    isAdmin ? el("div", {}, el("h2", {}, "Create / edit policy"),
+      el("p", { class: "muted" }, "match keys: tools, roles, agents, destinations (internal|external), data_labels_any, min_risk, max_risk, contains_pii, contains_secret"),
+      el("div", { class: "row" }, name, el("span", { class: "muted" }, "priority"), prio,
+        el("button", { class: "btn ghost", onclick: () => { editing = null; name.disabled = false; name.value = ""; msg.replaceChildren(); } }, "New")),
+      editor, msg, el("button", { class: "btn", onclick: save }, "Validate & save")) : el("p", { class: "muted" }, "Only admins can change policies."));
+}
+
+// ------------------------------------------------------------- registry
+async function registry() {
+  const [agents, tools] = await Promise.all([api("/v1/agents"), api("/v1/tools")]);
+  const isAdmin = ME.role === "admin";
+  const out = el("div");
+  const aName = el("input", { placeholder: "agent-name" }), aRole = el("input", { placeholder: "role, e.g. support" });
+  $main.replaceChildren(
+    el("h2", {}, "Agents"),
+    el("table", {}, el("tbody", {}, agents.map(a => el("tr", {}, el("td", {}, a.name), el("td", { class: "muted" }, a.id), el("td", {}, a.role),
+      el("td", {}, pill(a.status === "active" ? "ALLOW" : "DENY")),
+      el("td", {}, isAdmin ? el("button", { class: "btn ghost", onclick: async () => { await api("/v1/agents/" + a.id, { method: "PATCH", body: JSON.stringify({ status: a.status === "active" ? "disabled" : "active" }) }); registry(); } },
+        a.status === "active" ? "Disable" : "Enable") : null))))),
+    isAdmin ? el("div", { class: "row", style: "margin-top:10px" }, aName, aRole, el("button", { class: "btn", onclick: async () => {
+      try { const r = await api("/v1/agents", { method: "POST", body: JSON.stringify({ name: aName.value.trim(), role: aRole.value.trim() }) });
+            await registry(); $main.append(el("div", { class: "ok" }, `Agent ${r.id} created. API key (shown once): ${r.api_key}`)); }
+      catch (e) { out.replaceChildren(el("div", { class: "err" }, e.message)); } } }, "Register agent")) : null,
+    out,
+    el("h2", {}, "Tools"),
+    el("table", {}, el("tbody", {}, tools.map(t => el("tr", {}, el("td", {}, t.name), el("td", {}, t.description), el("td", {}, t.sensitivity),
+      el("td", {}, t.destructive ? "destructive" : ""), el("td", {}, pill(t.enabled ? "ALLOW" : "DENY")),
+      el("td", {}, isAdmin ? el("button", { class: "btn ghost", onclick: async () => { await api("/v1/tools/" + t.id, { method: "PATCH", body: JSON.stringify({ enabled: !t.enabled }) }); registry(); } },
+        t.enabled ? "Disable" : "Enable") : null))))));
+}
+
+// ---------------------------------------------------------------- audit
+async function audit() {
+  const rows = await api("/v1/audit?limit=300");
+  $main.replaceChildren(el("p", { class: "muted" }, "Append-only in the database (UPDATE/DELETE are blocked by triggers). Not tamper-proof against someone with file access."),
+    el("table", {}, el("thead", {}, el("tr", {}, ["Time", "Event", "Actor", "Request", "Details"].map(h => el("th", {}, h)))),
+      el("tbody", {}, rows.map(a => el("tr", {}, el("td", { class: "muted" }, when(a.timestamp)), el("td", {}, a.event_type), el("td", {}, a.actor),
+        el("td", {}, a.request_id ? el("a", { href: "#", onclick: (e) => { e.preventDefault(); detail(a.request_id); } }, a.request_id) : "—"),
+        el("td", {}, el("pre", { style: "margin:0" }, JSON.stringify(a.details))))))));
+}
+
+if (KEY) boot().catch(e => showLogin(e.message)); else showLogin();
+</script>
+</body>
+</html>

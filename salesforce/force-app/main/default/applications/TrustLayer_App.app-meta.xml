@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <brand>
+        <headerColor>#4F46E5</headerColor>
+        <shouldOverrideOrgTheme>true</shouldOverrideOrgTheme>
+    </brand>
+    <description>TrustLayer AI: see AI-agent decisions and approve or reject sensitive actions.</description>
+    <formFactors>Small</formFactors>
+    <formFactors>Large</formFactors>
+    <label>TrustLayer</label>
+    <navType>Standard</navType>
+    <tabs>TrustLayer</tabs>
+    <tabs>standard-Case</tabs>
+    <uiType>Lightning</uiType>
+</CustomApplication>
