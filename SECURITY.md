@@ -15,7 +15,7 @@ Rules:
 - Never commit `backend/.env`, `*.db`, or any file holding a key. `.gitignore` already excludes them.
 - In Salesforce, keys go into **External Credential principal parameters**, never into Apex, metadata or labels.
 - Don't paste keys into chats, tickets or screenshots. If one leaks, rotate it:
-  - **Admin or reviewer:** generate a new value (`python -c "import secrets; print(secrets.token_urlsafe(32))"`), update `.env`, restart the server, and update the Salesforce credential if it uses that key.
+  - **Admin or reviewer:** run `python scripts/rotate_keys.py` (writes new keys into `backend/.env` without printing them), restart the server, and update the Salesforce credential if it uses that key.
   - **Agent:** disable the agent in the dashboard (*Agents & tools*), register a new one, and update the Salesforce credential and the `TrustLayer_Agent_Id` label.
 - Close tunnels when you aren't demoing. A quick tunnel makes your local server reachable from the internet.
 
