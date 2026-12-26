@@ -104,7 +104,7 @@ curl -X POST http://localhost:8000/v1/actions \
 
 ```mermaid
 %%{init: {"theme":"neutral"}}%%
-flowchart LR
+flowchart TD
     A[AI agent or Salesforce] --> B[Check key and limits]
     B --> C[Scan for secrets and personal data]
     C --> D[Score risk]
