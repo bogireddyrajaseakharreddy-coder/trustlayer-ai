@@ -7,11 +7,11 @@ const GOOD = ['ALLOW', 'EXECUTED', 'APPROVED', 'AUTHORISED', 'CONSUMED'];
 const BAD = ['DENY', 'DENIED', 'REJECTED', 'EXECUTION_FAILED', 'EXPIRED', 'STALE_APPROVAL'];
 
 const FILTERS = [
-    { key: 'all', label: 'All', stat: 'total', dot: 'dot dot-indigo' },
-    { key: 'allowed', label: 'Allowed', stat: 'allowed', dot: 'dot dot-green' },
-    { key: 'denied', label: 'Denied', stat: 'denied', dot: 'dot dot-red' },
-    { key: 'pending', label: 'Pending', stat: 'awaiting_approval', dot: 'dot dot-amber' },
-    { key: 'executed', label: 'Executed', stat: 'executed', dot: 'dot dot-teal' }
+    { key: 'all', label: 'All', stat: 'total' },
+    { key: 'allowed', label: 'Allowed', stat: 'allowed' },
+    { key: 'denied', label: 'Denied', stat: 'denied' },
+    { key: 'pending', label: 'Pending', stat: 'awaiting_approval' },
+    { key: 'executed', label: 'Executed', stat: 'executed' }
 ];
 
 export default class TrustLayerConsole extends LightningElement {

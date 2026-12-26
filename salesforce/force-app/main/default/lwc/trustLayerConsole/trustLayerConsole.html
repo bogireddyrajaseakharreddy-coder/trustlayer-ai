@@ -3,7 +3,6 @@
         <!-- Header -->
         <div class="header">
             <div class="brand">
-                <span class="logo"><lightning-icon icon-name="utility:shield" variant="inverse" size="x-small"></lightning-icon></span>
                 <div>
                     <div class="title">TrustLayer AI</div>
                     <div class="sub">AI-agent decisions, checked and audited</div>
@@ -37,7 +36,6 @@
         <div class="tabs" role="tablist">
             <template for:each={filterTabs} for:item="t">
                 <button key={t.key} class={t.cls} data-key={t.key} onclick={handleFilter} role="tab">
-                    <span class={t.dot}></span>
                     <span class="tab-label">{t.label}</span>
                     <span class="tab-count">{t.count}</span>
                 </button>
@@ -63,9 +61,9 @@
                             <div class="approval-actions">
                                 <lightning-input variant="label-hidden" label="Reason" placeholder="Reason (needed to reject)"
                                     data-id={a.id} onchange={handleReason} class="reason"></lightning-input>
-                                <lightning-button label="Approve" variant="success" data-id={a.id} data-verdict="approve"
+                                <lightning-button label="Approve" variant="brand" data-id={a.id} data-verdict="approve"
                                     onclick={handleDecision}></lightning-button>
-                                <lightning-button label="Reject" variant="destructive" data-id={a.id} data-verdict="reject"
+                                <lightning-button label="Reject" variant="destructive-text" data-id={a.id} data-verdict="reject"
                                     onclick={handleDecision}></lightning-button>
                             </div>
                         </div>

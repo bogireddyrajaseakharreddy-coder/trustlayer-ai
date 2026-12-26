@@ -1,6 +1,7 @@
 # Architecture
 
 ```mermaid
+%%{init: {"theme":"neutral"}}%%
 flowchart LR
     A[AI agent] -->|POST /v1/actions + X-API-Key| G[TrustLayer API]
     G --> AU[Authenticate + role check]

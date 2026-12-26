@@ -1,39 +1,10 @@
-<div align="center">
+# TrustLayer AI
 
-# 🛡️ TrustLayer AI
+A policy gateway for AI-agent tool calls. Every action an agent wants to take is checked before it runs. It is allowed, denied or sent to a person for approval, and each step is written to an append-only audit log.
 
-**An auditable policy gateway for AI-agent tool calls.**
-Every action an AI agent wants to take is checked *before* it runs: allowed, denied, or sent to a human for approval, and every step is written to an append-only audit log.
+Built with Python, FastAPI and SQLite, with a Salesforce app in Apex and LWC. 51 backend tests and 14 Apex tests pass.
 
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
-![SQLite](https://img.shields.io/badge/SQLite-store-003B57?logo=sqlite&logoColor=white)
-![Salesforce](https://img.shields.io/badge/Salesforce-Apex%20%2B%20LWC-00A1E0?logo=salesforce&logoColor=white)
-![Tests](https://img.shields.io/badge/backend%20tests-51%20passing-22c55e)
-![Apex tests](https://img.shields.io/badge/Apex%20tests-14%20passing-22c55e)
-
-</div>
-
-![TrustLayer architecture](docs/screenshots/architecture.png)
-
----
-
-## Contents
-
-- [Why TrustLayer](#why-trustlayer)
-- [What it does](#what-it-does)
-- [Screenshots](#screenshots)
-- [Quick start](#quick-start)
-- [How a decision is made](#how-a-decision-is-made)
-- [Salesforce integration](#salesforce-integration)
-- [Security properties](#security-properties)
-- [Verified results](#verified-results)
-- [Project layout](#project-layout)
-- [Documentation](#documentation)
-- [Limitations](#limitations)
-- [Roadmap](#roadmap)
-
----
+![Overview: eight requests with their decision, status, risk and policy](docs/screenshots/01_overview.png)
 
 ## Why TrustLayer
 
@@ -43,9 +14,9 @@ TrustLayer sits **between the agent and its tools**. The agent asks *"may I do t
 
 | Decision | Meaning | Example |
 |---|---|---|
-| ✅ `ALLOW` | Safe. The tool runs, or the caller gets a one-time authorisation | Create a low-priority support Case (risk 10) |
-| ⏳ `REQUIRE_APPROVAL` | Risky. Nothing runs until a human reviewer approves | Issue a £120 refund (risk 90) |
-| ❌ `DENY` | Not allowed. Nothing runs and the reason is recorded | Email that contains an API key (risk 100) |
+| `ALLOW` | Safe. The tool runs, or the caller gets a one-time authorisation | Create a low-priority support Case (risk 10) |
+| `REQUIRE_APPROVAL` | Risky. Nothing runs until a human reviewer approves | Issue a £120 refund (risk 90) |
+| `DENY` | Not allowed. Nothing runs and the reason is recorded | Email that contains an API key (risk 100) |
 
 ## What it does
 
@@ -130,6 +101,20 @@ curl -X POST http://localhost:8000/v1/actions \
 ```
 
 ## How a decision is made
+
+```mermaid
+%%{init: {"theme":"neutral"}}%%
+flowchart LR
+    A[AI agent or Salesforce] --> B[Check key and limits]
+    B --> C[Scan for secrets and personal data]
+    C --> D[Score risk]
+    D --> E[Match policies]
+    E -->|Allow| F[Tool runs]
+    E -->|Require approval| G[Reviewer decides]
+    E -->|Deny| H[Nothing runs]
+    G -->|Approved and re-checked| F
+    G -->|Rejected| H
+```
 
 1. **Authenticate** the agent key, then apply the rate limit and body size limit.
 2. **Hard checks**: unknown or disabled agent or tool → `DENY`.

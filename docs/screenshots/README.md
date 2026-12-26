@@ -4,7 +4,6 @@ All images use **synthetic demo data** (fake customers, `example.com` emails, lo
 
 | File | Shows | How it was made |
 |---|---|---|
-| `architecture.png` | How a tool call is checked | Diagram |
 | `00_login.png` | Dashboard sign-in | Running backend, headless Chrome |
 | `01_overview.png` | Stats and request list | Running backend after the demo agent and Salesforce-style requests |
 | `02_approvals.png` | Pending approvals | Running backend |

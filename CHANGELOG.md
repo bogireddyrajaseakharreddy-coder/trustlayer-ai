@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Light, quieter web dashboard and Salesforce tab. Red and amber mark only denied and waiting requests.
+- Long audit details now wrap inside the table.
+- New screenshots. The architecture picture is now a diagram in the README.
+
 ## 2026-12-19
 
 ### Added

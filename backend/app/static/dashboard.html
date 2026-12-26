@@ -5,44 +5,47 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TrustLayer AI · Dashboard</title>
 <style>
-  :root { --bg:#0f1419; --panel:#171e26; --line:#273240; --text:#e6edf3; --muted:#8b98a5;
-          --allow:#3fb950; --deny:#f85149; --wait:#d29922; --accent:#58a6ff; }
+  :root { --bg:#fafafa; --panel:#fff; --line:#dcdcdc; --text:#181818; --muted:#5c5c5c;
+          --allow:#181818; --deny:#ba0517; --wait:#8c4b02; --accent:#0b5cab; }
   * { box-sizing:border-box; }
   body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--text); }
   header { display:flex; align-items:center; gap:16px; padding:14px 20px; border-bottom:1px solid var(--line); }
-  header h1 { font-size:16px; margin:0; letter-spacing:.5px; }
+  header h1 { font-size:16px; margin:0; }
   header .who { margin-left:auto; color:var(--muted); font-size:13px; }
-  nav button { background:none; border:0; color:var(--muted); padding:6px 10px; cursor:pointer; font-size:14px; border-radius:6px; }
-  nav button.on { color:var(--text); background:var(--panel); }
+  nav button { background:none; border:0; color:var(--muted); padding:6px 10px; cursor:pointer; font-size:14px; border-radius:4px; }
+  nav button.on { color:var(--text); font-weight:600; }
   main { padding:20px; max-width:1200px; margin:0 auto; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:20px; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; }
-  .card .n { font-size:28px; font-weight:600; } .card .l { color:var(--muted); font-size:12px; text-transform:uppercase; }
-  table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); margin-bottom:20px; background:var(--panel); border:1px solid var(--line); border-radius:4px; }
+  .cards .card { border:0; border-right:1px solid var(--line); } .cards .card:last-child { border-right:0; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:4px; padding:14px; }
+  .card .n { font-size:28px; font-weight:600; } .card .l { color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--line); border-radius:4px; overflow:hidden; }
   th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
-  th { color:var(--muted); font-weight:500; font-size:12px; text-transform:uppercase; }
-  tr.click { cursor:pointer; } tr.click:hover td { background:#1d2631; }
-  .pill { display:inline-block; padding:1px 8px; border-radius:20px; font-size:12px; font-weight:600; }
-  .ALLOW,.EXECUTED,.APPROVED,.AUTHORISED,.CONSUMED { color:var(--allow); background:#3fb95022; }
-  .DENY,.DENIED,.REJECTED,.EXECUTION_FAILED { color:var(--deny); background:#f8514922; }
-  .REQUIRE_APPROVAL,.PENDING_APPROVAL,.PENDING,.STALE_APPROVAL,.EXPIRED { color:var(--wait); background:#d2992222; }
+  th { color:var(--muted); font-weight:500; font-size:12px; }
+  tr.click { cursor:pointer; } tr.click:hover td { background:#f5f5f5; }
+  .pill { white-space:nowrap; }
+  td pre { overflow-wrap:anywhere; }
+  .ALLOW,.EXECUTED,.APPROVED,.AUTHORISED,.CONSUMED { color:var(--allow); }
+  .DENY,.DENIED,.REJECTED,.EXECUTION_FAILED { color:var(--deny); }
+  .REQUIRE_APPROVAL,.PENDING_APPROVAL,.PENDING,.STALE_APPROVAL,.EXPIRED { color:var(--wait); }
   .filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
-  input, select, textarea { background:#0b1016; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font:inherit; }
+  input, select, textarea { background:#fff; color:var(--text); border:1px solid var(--line); border-radius:4px; padding:6px 8px; font:inherit; }
   textarea { width:100%; min-height:160px; font-family:ui-monospace,Menlo,monospace; font-size:12px; }
-  button.btn { background:var(--accent); color:#04111f; border:0; padding:6px 12px; border-radius:6px; font-weight:600; cursor:pointer; }
-  button.btn.red { background:var(--deny); color:#fff; } button.btn.ghost { background:none; color:var(--text); border:1px solid var(--line); }
+  button.btn { background:var(--accent); color:#fff; border:0; padding:6px 12px; border-radius:4px; font-weight:600; cursor:pointer; }
+  button.btn.red { background:none; color:var(--deny); border:1px solid var(--line); } button.btn.ghost { background:none; color:var(--text); border:1px solid var(--line); }
   .muted { color:var(--muted); } .err { color:var(--deny); margin:8px 0; } .ok { color:var(--allow); margin:8px 0; }
-  pre { background:#0b1016; border:1px solid var(--line); border-radius:6px; padding:10px; overflow:auto; font-size:12px; white-space:pre-wrap; }
+  pre { background:#fff; border:1px solid var(--line); border-radius:4px; padding:10px; overflow:auto; font-size:12px; white-space:pre-wrap; }
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; } @media (max-width:800px){ .grid2{grid-template-columns:1fr;} }
-  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:12px; width:min(900px,95vw); max-height:90vh; }
+  dialog { background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:4px; width:min(900px,95vw); max-height:90vh; }
   dialog::backdrop { background:#000a; }
   .login { max-width:380px; margin:80px auto; } .login input { width:100%; margin:10px 0; }
+  a { color:var(--accent); }
   h2 { font-size:15px; margin:22px 0 10px; } .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 </style>
 </head>
 <body>
 <header>
-  <h1>TRUSTLAYER AI</h1>
+  <h1>TrustLayer AI</h1>
   <nav id="nav" hidden>
     <button data-view="overview" class="on">Overview</button>
     <button data-view="approvals">Approvals</button>
